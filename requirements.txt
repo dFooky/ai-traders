@@ -1,0 +1,8 @@
+numpy
+pandas
+akshare
+torch
+river
+openai
+pyyaml
+scikit-learn

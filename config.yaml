@@ -1,0 +1,94 @@
+stock:
+  symbol: "000001"
+  market: "A"
+
+data:
+  start_date: "2020-01-01"
+  end_date: "2024-12-31"
+  sequence_length: 60
+  predict_horizon: 1
+
+features:
+  lstm_features:
+    - open
+    - high
+    - low
+    - close
+    - volume
+    - amount
+    - ma5
+    - ma10
+    - ma20
+    - volatility_5
+    - rsi
+    - macd
+    - macd_signal
+    - volume_ratio
+    - price_position
+    - return_1d
+    - return_5d
+    - bollinger_upper
+    - bollinger_lower
+    - bollinger_width
+    - atr
+    - atr_pct
+    - obv
+    - kdj_k
+    - kdj_d
+    - wr
+  online_features:
+    - return_1d
+    - volatility_5
+    - rsi
+    - volume_ratio
+    - price_position
+    - pct_change
+    - wr
+    - atr_pct
+
+models:
+  lstm:
+    hidden_size: 64
+    num_layers: 2
+    dropout: 0.2
+  online:
+    model_type: "logistic"
+
+llm:
+  api_key: "your-api-key"
+  base_url: "https://api.deepseek.com"
+  model: "deepseek-chat"
+
+training:
+  batch_size: 32
+  epochs: 30
+  learning_rate: 0.001
+  train_ratio: 0.8
+  early_stopping_patience: 10
+
+ensemble:
+  lstm_weight: 0.6
+  online_weight: 0.4
+  bullish_threshold: 0.15
+  bearish_threshold: -0.15
+
+backtest:
+  initial_capital: 100000
+  commission_rate: 0.0003
+  benchmark: "000300"
+  position_sizing: "kelly"
+  fixed_fraction: 0.2
+
+risk:
+  max_position_pct: 0.3
+  max_single_loss_pct: 0.05
+  trailing_stop_pct: 0.08
+  kelly_fraction: 0.5
+  max_portfolio_drawdown: 0.25
+  take_profit_pct: 0.15
+  default_risk_reward_ratio: 1.5
+
+logging:
+  level: "INFO"
+  log_file: "data/trader.log"
+  console: true
