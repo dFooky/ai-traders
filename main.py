@@ -101,6 +101,11 @@ def run_backtest_mode(df, feature_cols, online_features, symbol, start_date, end
     if start_date:
         train_df = df[df.index < start_date].copy()
         test_df = df[(df.index >= start_date) & (df.index <= end_date)].copy()
+        if len(train_df) < 60:
+            logger.warning(f"回测起始日期之前数据不足({len(train_df)}条)，回退到 70/30 分割")
+            split_idx = int(len(df) * 0.7)
+            train_df = df.iloc[:split_idx].copy()
+            test_df = df.iloc[split_idx:].copy()
     else:
         split_idx = int(len(df) * 0.7)
         train_df = df.iloc[:split_idx].copy()
@@ -182,7 +187,7 @@ def run_backtest_mode(df, feature_cols, online_features, symbol, start_date, end
     最大回撤:   {metrics['max_drawdown']:.2%}
     交易次数:   {metrics['total_trades']}
     胜率:       {metrics['win_rate']:.2%}
-    盈亏比:     {metrics['profit_factor']:.2f}
+    盈亏比:     {'inf' if metrics['profit_factor'] == float('inf') else str(round(metrics['profit_factor'], 2))}
     """)
 
     bt.save_results()

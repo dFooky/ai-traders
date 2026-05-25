@@ -119,11 +119,13 @@ class Backtester:
             revenue = self.position * price * (1 - self.commission_rate)
             pnl = revenue - self.position * self.entry_price
             pnl_pct = (price - self.entry_price) / self.entry_price
+            self.cash += revenue
         else:
-            pnl = self.position * (self.entry_price - price) * (1 - self.commission_rate)
+            # 平空头: 卖出时收到 entry_price, 买回时支付 price + 佣金
+            buyback_cost = self.position * price * (1 + self.commission_rate)
+            pnl = self.position * self.entry_price - buyback_cost
             pnl_pct = (self.entry_price - price) / self.entry_price
-
-        self.cash += revenue if self.position_type == 'long' else (self.position * self.entry_price + pnl)
+            self.cash += self.position * self.entry_price + pnl
 
         self.trades.append({
             'date': str(date),
@@ -175,8 +177,8 @@ class Backtester:
         win_rate = len(winning) / len(self.trades) if self.trades else 0
 
         gross_profit = sum(t['pnl'] for t in winning) if winning else 0
-        gross_loss = abs(sum(t['pnl'] for t in losing)) if losing else 1e-10
-        profit_factor = gross_profit / gross_loss
+        gross_loss = abs(sum(t['pnl'] for t in losing)) if losing else 0
+        profit_factor = gross_profit / gross_loss if gross_loss > 0 else float('inf')
 
         return {
             'initial_capital': self.initial_capital,
