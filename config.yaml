@@ -4,7 +4,7 @@ stock:
 
 data:
   start_date: "2020-01-01"
-  end_date: "2024-12-31"
+  end_date: "2026-05-27"
   sequence_length: 60
   predict_horizon: 1
 

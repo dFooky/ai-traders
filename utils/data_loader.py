@@ -321,8 +321,8 @@ def validate_data(df):
 
     return df
 
-def prepare_data(symbol=None, start_date=None, end_date=None):
-    """完整的数据准备流程，网络获取失败时自动回退到本地缓存"""
+def prepare_data(symbol=None, start_date=None, end_date=None, cache_first=True):
+    """完整的数据准备流程。cache_first=True 时优先读本地缓存，避免网络延迟。"""
     if symbol is None:
         symbol = config['stock']['symbol']
     if start_date is None:
@@ -330,30 +330,30 @@ def prepare_data(symbol=None, start_date=None, end_date=None):
     if end_date is None:
         end_date = config['data']['end_date']
 
+    cache_path = f'data/{symbol}_processed.csv'
+
+    # 缓存优先：如果本地有处理好的数据，直接加载（<0.5s vs 5-15s）
+    if cache_first and os.path.exists(cache_path):
+        try:
+            cached = pd.read_csv(cache_path, index_col=0, parse_dates=True)
+            if cached is not None and len(cached) > 0:
+                logger.info(f"从缓存加载 {symbol} 数据，共 {len(cached)} 条")
+                return cached
+        except Exception as e:
+            logger.warning(f"缓存加载失败: {e}，回退到网络获取")
+
     df = fetch_stock_data(symbol, start_date, end_date)
 
     if df is None:
-        cache_path = f'data/{symbol}_processed.csv'
         if os.path.exists(cache_path):
-            logger.warning(f"网络获取失败，回退到本地缓存: {cache_path}")
+            logger.warning(f"网络获取失败，尝试旧缓存: {cache_path}")
             try:
                 cached = pd.read_csv(cache_path, index_col=0, parse_dates=True)
                 if cached is not None and len(cached) > 0:
-                    logger.info(f"从缓存加载了 {len(cached)} 条数据")
-                    base_cols = {'open', 'high', 'low', 'close', 'volume', 'amount'}
-                    if base_cols.issubset(cached.columns):
-                        logger.info("从缓存基础列重新计算技术指标...")
-                        df = add_technical_indicators(cached)
-                        df = create_label(df, horizon=config['data']['predict_horizon'])
-                        df = validate_data(df)
-                        df = df.dropna()
-                    else:
-                        logger.warning("缓存缺少基础OHLCV列，直接使用缓存数据")
-                        df = cached
-                    return df
+                    logger.info(f"从旧缓存加载了 {len(cached)} 条数据")
+                    return cached
             except Exception as e:
                 logger.error(f"缓存加载失败: {e}")
-
         logger.error("数据获取失败，请检查股票代码或网络连接")
         return None
 
@@ -363,8 +363,8 @@ def prepare_data(symbol=None, start_date=None, end_date=None):
     df = df.dropna()
 
     os.makedirs('data', exist_ok=True)
-    df.to_csv(f'data/{symbol}_processed.csv')
-    logger.info(f"数据已保存至 data/{symbol}_processed.csv")
+    df.to_csv(cache_path)
+    logger.info(f"数据已保存至 {cache_path}")
 
     return df
 

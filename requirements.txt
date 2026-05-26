@@ -6,3 +6,5 @@ river
 openai
 pyyaml
 scikit-learn
+fastapi
+uvicorn
